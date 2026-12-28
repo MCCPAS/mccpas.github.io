@@ -1,0 +1,28 @@
+---
+interface Props { title: string; lede?: string; stage: string; caption: string }
+const { title, lede, stage, caption } = Astro.props;
+---
+<div class="head deep">
+  <div class="wrap">
+    <div class="text"><h1>{title}</h1>{lede && <p class="lede">{lede}</p>}<slot /></div>
+    <figure data-stage={stage}>
+      <canvas aria-hidden="true"></canvas>
+      <figcaption><span>{caption}</span><button type="button">Pause</button></figcaption>
+    </figure>
+  </div>
+</div>
+<style>
+  .head { overflow: clip; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; min-height: 0; padding-block: 1.5rem; }
+  h1 { margin-bottom: .3em; font-size: clamp(2.1rem, 5vw, 4rem); }
+  figure { margin: 0; }
+  canvas { display: block; width: 100%; height: clamp(11rem, 30vh, 19rem); touch-action: pan-y; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  figcaption { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; margin-top: .4rem; padding-top: .5rem; border-top: 1px solid #ffffff2b; font-size: .92rem; line-height: 1.4; color: var(--on-deep-soft); }
+  button { flex: none; min-height: 2.5rem; padding: 0 1rem; font: 600 .85rem var(--display); color: var(--on-deep); background: none; border: 1px solid var(--on-deep-soft); border-radius: 99px; cursor: pointer; }
+  @media (max-width: 56rem) { .wrap { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: 1.25rem 1rem; gap: .5rem; } canvas { height: 9.5rem; } .lede { margin-bottom: .25rem; } }
+</style>
+<script>
+  import { mount } from '../scripts/experiments';
+  document.querySelectorAll<HTMLElement>('[data-stage]').forEach(mount);
+</script>

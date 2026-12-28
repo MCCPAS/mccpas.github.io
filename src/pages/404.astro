@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../site';
+---
+<Base title="Page not found" description="This page does not exist.">
+  <div class="wrap page-head">
+    <h1>This page has drifted out of the tank</h1>
+    <p class="lede">The address may have changed. Start from the home page, or go to the Alumni Meet.</p>
+    <div class="actions"><a class="btn" href={url()}>Home</a><a class="btn ghost" href={url('meet-2027')}>Alumni Meet</a></div>
+  </div>
+  <section></section>
+</Base>

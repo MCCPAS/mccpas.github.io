@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { EMAIL } from '../site';
+---
+<Base title="Contact" description="Contact the Physics Alumni Society, Madras Christian College, Chennai.">
+  <PageHead title="Contact us" lede="For questions about the Alumni Meet, contributions, or to reconnect with the department." stage="light" caption="An electromagnetic wave: electric and magnetic fields at right angles, travelling together." />
+  <section>
+    <div class="wrap">
+      <h2>Write to us</h2>
+      <p><a class="btn" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+      <address>Physics Alumni Society<br />Department of Physics<br />Madras Christian College<br />Chennai, Tamil Nadu, India</address>
+      <p><a href="https://www.google.com/maps/search/?api=1&query=Madras+Christian+College+Tambaram">Open the campus in Maps</a></p>
+    </div>
+  </section>
+</Base>
+<style> address { font-style: normal; margin-block: 2rem; } </style>

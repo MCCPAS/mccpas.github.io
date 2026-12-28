@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import LectureList from '../components/LectureList.astro';
+import meets from '../data/meets.json';
+import { url } from '../site';
+---
+<Base title="Events" description="Prof. K.M. Karunakaran Endowment Lectures and Physics Alumni Meets at Madras Christian College.">
+  <PageHead title="Events" lede="Thirteen endowment lectures, eight alumni meets, and the ninth on its way." stage="pendulums" caption="Pendulum wave: thirteen pendulums, one for each lecture. Point at a lecture below to find its pendulum." />
+  <section>
+    <div class="wrap" data-tabs="Events">
+      <div data-tab="KMK lectures">
+        <div class="bar">
+          <h2>Prof. K.M. Karunakaran Endowment Lectures</h2>
+          <div class="filters">
+            <label class="visually-hidden" for="q">Search by speaker or year</label>
+            <input id="q" class="field" type="search" placeholder="Speaker or year" />
+            <label><input id="rec" type="checkbox" /> Recorded only</label>
+          </div>
+        </div>
+        <p id="none" role="status" class="muted"></p>
+        <LectureList />
+      </div>
+      <div data-tab="Alumni Meets">
+        <h2>Physics Alumni Meets</h2>
+        <ol class="meets">
+          <li class="next"><a href={url('meet-2027')}><b>9th</b><span>January 30, 2027</span><em>See details</em></a></li>
+          {meets.map((m) => <li><b>{m.n}</b><span>{m.date}</span></li>)}
+        </ol>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 2rem; margin-bottom: 1rem; } .bar h2 { margin: 0; font-size: 1.6rem; }
+  .filters { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; } .filters .field { width: 14rem; } #none { margin: 0; }
+  .meets { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+  .meets li { display: grid; padding: 1.25rem; border-radius: 1.25rem; background: var(--surface); border: 1px solid var(--line); }
+  .meets b { font-size: 2.6rem; font-stretch: 72%; line-height: 1; color: var(--maroon); }
+  .meets .next { background: var(--maroon); } .next a { display: grid; color: #fff; text-decoration: none; } .next b { color: var(--sodium); } .next em { font-style: normal; text-decoration: underline; }
+</style>
+<script>
+  const q = document.querySelector<HTMLInputElement>('#q')!;
+  const rec = document.querySelector<HTMLInputElement>('#rec')!;
+  const none = document.querySelector('#none')!;
+  const rows = [...document.querySelectorAll<HTMLElement>('li[data-recorded]')];
+  function filter() {
+    let shown = 0;
+    for (const row of rows) {
+      row.hidden = !row.dataset.text!.includes(q.value.trim().toLowerCase()) || (rec.checked && row.dataset.recorded === 'no');
+      if (!row.hidden) shown++;
+    }
+    none.textContent = shown ? '' : 'No lectures match. Try another name or year.';
+  }
+  q.addEventListener('input', filter);
+  rec.addEventListener('change', filter);
+</script>

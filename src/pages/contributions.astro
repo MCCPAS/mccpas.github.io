@@ -1,0 +1,92 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Donors from '../components/Donors.astro';
+import Scholarships from '../components/Scholarships.astro';
+import kmk from '../assets/img/kmk_1.jpg';
+import kmkDonors from '../data/donors-kmk.json';
+import schDonors from '../data/donors-scholarship.json';
+import scholarships from '../data/scholarships.json';
+import funds from '../data/funds.json';
+import { url, EMAIL, PAY_URL, inr } from '../site';
+---
+<Base title="Giving" description="Contribute to the Prof. Dr. B.M. Arthur Endowment Fund, and see the donors and scholarships of the Physics Alumni Society, MCC.">
+  <PageHead title="Giving back to the department" lede="What one generation gives, the next one receives." stage="cradle" caption="Newton's cradle: pull a ball, or several, and let go. What goes in at one end comes out at the other." />
+
+  <section>
+    <div class="wrap" data-tabs="Ways of giving">
+      <div data-tab="Arthur Fund" id="arthur-fund">
+      <h2>Prof. Dr. B.M. Arthur Endowment Fund</h2>
+      <p class="lede">The fund has been started in his honour and will be used to conduct annual lectures. Some alumni have already contributed, and we request all alumni to do so.</p>
+      <p class="abroad"><strong>Contributing from abroad?</strong> This requires FCRA compliance. Please do not use the QR code or the online button; first write to <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+      <div class="ways">
+        <div>
+          <h3>Online, within India</h3>
+          <p>Use the button if you are on your phone, or scan the QR code.</p>
+          <p><a class="btn" href={PAY_URL} target="_blank" rel="noopener">Contribute online</a></p>
+          <img src={url('bma_fund_qr.png')} width="220" height="220" alt="QR code to contribute online to the Prof. Dr. B.M. Arthur Endowment Fund" class="qr" />
+        </div>
+        <div>
+          <h3>By cheque</h3>
+          <p>Draw it in favour of "Bursar, Madras Christian College" and send it to the Head of the Department of Physics.</p>
+        </div>
+      </div>
+      </div>
+      <div data-tab="KMK Fund" id="kmk-fund">
+      <h2>Prof. K.M. Karunakaran (KMK) Endowment Fund</h2>
+      <div class="profile">
+        <Image src={kmk} widths={[180, 293]} sizes="180px" alt="Prof. K.M. Karunakaran" />
+        <div>
+          <p><strong>Prof. K.M. Karunakaran (1929-99)</strong>, Former Head of Physics, MCC</p>
+          <p>Our alumni, all of them, who came back to the department for the nostalgia, evinced a keen interest to do something for the department from which they had evolved. One of the main objectives of the Physics Alumni Meet (PAM 2010), was to establish a structured connect with the department, a platform.</p>
+          <p>At the inaugural PAM meet on December 18, 2010, the then constituted panel formulated the forming of the Physics Alumni Society (PAS). At the subsequent early meetings of the executive committee, it was realized that many alumni expressed great interest and enthusiasm to establish an annual endowment lecture. This event would be a great value addition to the department's academic status. The students of MCC and other city colleges would be benefitted by the exposure to current topics, explained by experts in the respective fields.</p>
+        </div>
+      </div>
+      <Donors id="kmk-search" rows={kmkDonors} />
+      <h3>State of funds</h3>
+      <dl class="funds">{funds.map((f) => <div><dt>{f.year}</dt><dd>{f.amount}</dd></div>)}</dl>
+      </div>
+      <div data-tab="Scholarships" id="scholarships">
+      <div class="split top">
+      <div>
+        <h2>PAS Scholarship</h2>
+        <Scholarships />
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Year</th><th>B.Sc.</th><th>M.Sc.</th><th>Total</th></tr></thead>
+            <tbody>{scholarships.map((s) => <tr><td>{s.year}</td><td>{s.bsc}</td><td>{s.msc}</td><td>{inr(s.total)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+      <Donors id="sch-search" rows={schDonors} />
+      </div>
+      </div>
+      <div data-tab="Other gifts" id="other" class='gifts'>
+      <h2>Other contributions</h2>
+      <h3>Scholarship for girl students by the 1992-95 batch</h3>
+      <p>Students of B.Sc. batch 1992-95, coordinated by Dr. Vigneswara Ilavarasan (Professor, IIT-D), came forward with an initiative to provide financial assistance towards the education of girl students in the Physics Department. This scholarship is provided every year since 2018.</p>
+      <h3>Prof. K.M. Karunakaran Prize for Quantum Mechanics</h3>
+      <p>The students of the 1981-84 batch, B.Sc. (Physics) instituted the Prof. K.M. Karunakaran Prize for Quantum Mechanics. This prize is awarded to the 3rd B.Sc. student who has excelled in Quantum Mechanics. This prize is being awarded every year from 2010.</p>
+      <h3>Prof. P.M. Mathews Prize for Quantum Mechanics</h3>
+      <p>The prize is awarded to the 2nd M.Sc. student who has excelled in Quantum Mechanics. This prize has been instituted, in 2019, solely by a lumpsum contribution of INR 1.00 Lakh from our Alumnus Prof. P.M. Mathews (1947-52), Senior Professor and Head (Retd.), Department of Theoretical Physics, University of Madras.</p>
+      <h3>GPU-enabled workstation (about ₹2.09 Lakh)</h3>
+      <p>Overwhelming and spontaneous contributions of many Alumni enabled the procurement of a GPU-enabled Workstation optimized to suit the requirements of the department.</p>
+      <h3>Air conditioner for the students' computer lab (about ₹60k)</h3>
+      <p>Students of B.Sc. batch 1990-1993 (Coordinator: Mr. Saravanan Kannan) provided a 1.5 ton split air conditioner for the students' computer lab in the Physics Department.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .abroad { background: var(--surface); border: 2px solid var(--maroon); border-radius: .75rem; padding: 1rem 1.25rem; }
+  .gifts { columns: 2 24rem; column-gap: 3rem; } .gifts h2 { column-span: all; } .gifts h3 { break-after: avoid; } .gifts p { break-inside: avoid; }
+  .ways { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); margin-top: 1.25rem; }
+  .qr { border: 1px solid var(--line); border-radius: .75rem; background: #fff; padding: .5rem; }
+  .profile { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
+  .profile :global(img) { width: 180px; height: auto; border-radius: .5rem; }
+  .profile > div { flex: 1 1 20rem; }
+  .funds { display: flex; flex-wrap: wrap; gap: 2.5rem; margin: 0; }
+  .funds dt { color: var(--slate); font-size: .95rem; }
+  .funds dd { margin: 0; font-size: 1.6rem; font-weight: 700; font-stretch: 85%; color: var(--maroon); }
+</style>

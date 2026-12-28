@@ -1,0 +1,13 @@
+---
+import Story from '../layouts/Story.astro';
+import photo from '../assets/img/bma_1.png';
+import { Content } from '../content/BMA.md';
+---
+<Story title="My Early Days at Tambaram" description="A memoir by Prof. Dr. B.M. Arthur of Madras Christian College in the 1940s." photo={photo} alt="Prof. Dr. B.M. Arthur" shared>
+  <Fragment slot="intro">
+    <p>Bhagyam Mangalaraj Arthur was born on January 28, 1927, in Tranquebar. He entered Madras Christian College in June 1942 and taught Physics on this campus from 1950.</p>
+    <p>He could teach any subject with flair. MCC's electronics specialisation was his signature effort, and after his retirement he designed and ran a PG Diploma course on Digital Electronics &amp; Computers for many years. He also served as Assistant Warden and then Warden of Selaiyur Hall for over two decades.</p>
+    <p>His students have always enjoyed the warmth of meeting him, and many of our distinguished Physics alumni remember him with great fondness.</p>
+  </Fragment>
+  <Content />
+</Story>

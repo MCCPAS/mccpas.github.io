@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import groups from '../data/committee.json';
+const offset = [0, groups[0].members.length];
+---
+<Base title="Committee" description="Executive Committee of the Physics Alumni Society, Madras Christian College.">
+  <PageHead title="Executive Committee" lede="Sixteen people, connected." stage="springs" caption="Coupled oscillators: sixteen masses, one for each member. Move one and all of them feel it. Point at a name to find its mass." />
+  <section>
+    <div class="wrap groups">
+  {groups.map((g, gi) => (
+      <div>
+        <h2>{g.group}</h2>
+        <ul>
+          {g.members.map((m, i) => (
+            <li data-pick={offset[gi] + i} class:list={{ lead: m.role }}>
+              {m.role && <span class="role">{m.role}</span>}
+              <strong>{m.name}</strong>
+              <span class="muted">Batch {m.batch}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+  ))}
+    </div>
+  </section>
+</Base>
+<style>
+  .groups { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); } h2 { font-size: 1.5rem; margin-bottom: .6rem; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
+  li { display: grid; align-content: center; line-height: 1.35; padding: .75rem 1rem; border-radius: 1rem; background: var(--surface); border: 1px solid var(--line); }
+  li strong { transition: transform var(--t-page) var(--ease-spring), color var(--t-base); }
+  li:hover strong { transform: translateX(.5rem); color: var(--maroon); }
+  li.lead { border: 2px solid var(--maroon); }
+  .role { color: var(--maroon); font-size: .95rem; }
+  strong { font-size: 1.1rem; }
+  @media (max-width: 40rem) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; } li { padding: .6rem .7rem; } strong { font-size: 1rem; } h2 { font-size: 1.35rem; } }
+</style>

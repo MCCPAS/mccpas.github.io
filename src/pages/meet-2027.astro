@@ -1,0 +1,48 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import portrait from '../assets/img/bma_portrait.jpg';
+import { url, EMAIL, MEET } from '../site';
+const page = new URL(url('meet-2027'), Astro.site).href;
+const share = `https://wa.me/?text=${encodeURIComponent(`${MEET.title}, ${MEET.date}, ${MEET.venue}. ${page}`)}`;
+const map = 'https://www.google.com/maps/search/?api=1&query=Madras+Christian+College+Tambaram';
+const ld = {
+  '@context': 'https://schema.org', '@type': 'Event', name: MEET.title, startDate: MEET.start, endDate: MEET.end,
+  location: { '@type': 'Place', name: MEET.venue, address: 'Tambaram, Chennai' },
+};
+---
+<Base title={MEET.title} description="Saturday, January 30, 2027, Martin Hall Auditorium. Registration 9 to 10 am, meeting 10 am to 1 pm, followed by lunch.">
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(ld)}></script>
+  <PageHead title={MEET.title} lede="We are happy to welcome you. The key event will be the celebration of the 100th birthday of our beloved Prof. Dr. B.M. Arthur, in his presence." stage="metronomes" caption="Synchronisation: nine metronomes on one moving board, one for each Meet, find a common beat. Tap to scatter them.">
+    <p class="count" role="timer" data-countdown={MEET.start} hidden><span><b></b> days</span><span><b></b> hours</span><span><b></b> min</span><span><b></b> sec</span></p>
+  </PageHead>
+  <section>
+    <div class="wrap split top">
+      <div>
+        <ul class="facts rows">
+          <li><strong>Date</strong><span>{MEET.date}</span></li>
+          <li><strong>Venue</strong><span>{MEET.venue}<br /><a href={map}>Open in Maps</a></span></li>
+          <li><strong>9 to 10 am</strong><span>Registration</span></li>
+          <li><strong>10 am to 1 pm</strong><span>Meeting</span></li>
+          <li><strong>After 1 pm</strong><span>Lunch</span></li>
+          <li><strong>Programme</strong><span>To be announced soon</span></li>
+        </ul>
+        <div class="actions">
+          <a class="btn" href={url('meet-2027.ics')} download>Add to calendar</a>
+          <a class="btn ghost" href={share}>Share on WhatsApp</a>
+        </div>
+        <p class="ask">For details, write to <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+      </div>
+      <Picture src={portrait} formats={['avif', 'webp']} widths={[340]} sizes="340px" alt="Prof. Dr. B.M. Arthur" class="bma" />
+    </div>
+  </section>
+</Base>
+<style>
+  .count { display: flex; gap: clamp(1rem, 2.5vw, 2rem); margin-top: 1.5rem; color: var(--on-deep-soft); }
+  .count[hidden] { display: none; }
+  .count span { display: grid; }
+  .count b { display: block; min-width: 2ch; font-size: clamp(2.6rem, 5vw, 4.2rem); line-height: 1; font-stretch: 72%; color: var(--sodium); font-variant-numeric: tabular-nums; }
+  .ask { margin-top: 1.5rem; }
+  :global(.bma) { width: min(70%, 260px); border-radius: .75rem; margin-inline: auto; }
+</style>

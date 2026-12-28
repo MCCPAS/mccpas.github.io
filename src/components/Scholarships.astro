@@ -1,0 +1,28 @@
+---
+import data from '../data/scholarships.json';
+import { inr } from '../site';
+const max = Math.max(...data.map((d) => d.total));
+---
+<ol class="chart" aria-label="Scholarship amount given each year">
+  {data.map((d, i) => (
+    <li style={`--v:${d.total / max}; --i:${i}`}>
+      <span class="year">{d.year}</span>
+      <span class="track"><span class="bar"></span></span>
+      <span class="amt">{inr(d.total)}</span>
+    </li>
+  ))}
+</ol>
+<style>
+  .chart { list-style: none; margin: 0; padding: 0; view-timeline: --chart block; font-variant-numeric: tabular-nums; }
+  li { display: grid; grid-template-columns: 5rem 1fr 6.5rem; align-items: center; gap: .8rem; padding: .3rem 0; font-size: 1rem; }
+  .track { height: .85rem; }
+  .bar { display: block; height: 100%; width: calc(var(--v) * 100%); background: var(--maroon); border-radius: 0 999px 999px 0; transform-origin: left; }
+  .amt { text-align: right; }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .bar { animation: grow linear both; animation-timeline: --chart;
+        animation-range: entry calc(20% + var(--i) * 5%) entry calc(60% + var(--i) * 4%); }
+      @keyframes grow { from { transform: scaleX(0); } }
+    }
+  }
+</style>

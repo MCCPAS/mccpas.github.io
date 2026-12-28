@@ -1,0 +1,182 @@
+<div class="tank" data-tank><canvas aria-hidden="true"></canvas></div>
+<button type="button" class="pause" data-pause hidden>Pause</button>
+<style>
+  .tank { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(circle at 80% 45%, #1b403b, #10201f 60%); }
+  canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; }
+  .pause { position: absolute; z-index: 3; right: var(--gutter); bottom: 1.25rem; min-height: 2.25rem; padding: 0 .9rem; border-radius: 99px; background: none; border: 1px solid #a9b8b566; color: var(--on-deep-soft); font: 600 .82rem var(--display); cursor: pointer; }
+  :global(.dry) canvas, :global(.dry) .pause { display: none !important; }
+</style>
+<script>
+  // A real 2D wave-equation solver, kept slow and soft: one source beside the headline, echoing the rings of the logo, still water behind the text.
+  const host = document.querySelector<HTMLElement>('[data-tank]')!;
+  const hero = host.parentElement!;
+  const canvas = host.querySelector('canvas')!;
+  const pause = hero.querySelector<HTMLButtonElement>('[data-pause]')!;
+  const copy = hero.querySelector<HTMLElement>('.hero-text')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
+
+  const VERT = `#version 300 es
+  in vec2 p; out vec2 uv; void main(){ uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+  const STEP = `#version 300 es
+  precision highp float;
+  uniform sampler2D s; uniform vec3 src; uniform float grain; uniform vec4 poke; uniform vec2 size;
+  in vec2 uv; out vec4 o;
+  float at(ivec2 c){ return texelFetch(s, clamp(c, ivec2(0), ivec2(size) - 1), 0).r; }
+  void main(){
+    ivec2 c = ivec2(gl_FragCoord.xy); vec2 q = gl_FragCoord.xy;
+    vec2 m = texelFetch(s, c, 0).rg;
+    float lap = at(c + ivec2(1,0)) + at(c - ivec2(1,0)) + at(c + ivec2(0,1)) + at(c - ivec2(0,1)) - 4. * m.r;
+    vec2 e = min(q, size - q);
+    float damp = .0012 + .09 * pow(1. - smoothstep(0., 22., min(e.x, e.y)), 2.);
+    float h = m.r + (m.r - m.g) * (1. - damp) + .25 * lap;
+    { vec2 d = q - src.xy; h += src.z * exp(-dot(d, d) * .06 * grain); }
+    vec2 d = q - poke.xy; h += poke.w * exp(-dot(d, d) / (poke.z * poke.z));
+    o = vec4(clamp(h, -4., 4.), m.r, 0., 1.);
+  }`;
+  const SHOW = `#version 300 es
+  precision highp float;
+  uniform sampler2D s; uniform vec4 calm;
+  in vec2 uv; out vec4 o;
+  void main(){
+    float h = texture(s, uv).r;
+    vec2 c = (uv - calm.xy) / calm.zw;
+    float quiet = smoothstep(.55, 1.7, length(c));          // 0 behind the words, 1 in open water
+    float glow = smoothstep(1.15, .1, distance(uv, vec2(.8, .55)));
+    float swell = h * 11., light = swell / sqrt(1. + swell * swell);   // even brightness from the centre to the far rings
+    vec3 col = mix(vec3(.05, .105, .1), vec3(.085, .2, .185), glow);
+    col += vec3(.05, .125, .115) * light * quiet;
+    o = vec4(col, 1.);
+  }`;
+
+  function start(gl: WebGL2RenderingContext) {
+    let float32 = !!gl.getExtension('EXT_color_buffer_float') && !!gl.getExtension('OES_texture_float_linear');
+    if (!float32 && !gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no float targets');
+    const program = (frag: string) => {
+      const p = gl.createProgram()!;
+      for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
+        const sh = gl.createShader(type)!;
+        gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(p, sh);
+      }
+      gl.bindAttribLocation(p, 0, 'p');
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'shader');
+      return { p, u: (n: string) => gl.getUniformLocation(p, n) };
+    };
+    const step = program(STEP), show = program(SHOW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const U = { src: step.u('src'), grain: step.u('grain'), poke: step.u('poke'), size: step.u('size'), calm: show.u('calm') };
+    gl.useProgram(step.p); gl.uniform1i(step.u('s'), 0);
+    gl.useProgram(show.p); gl.uniform1i(show.u('s'), 0);
+
+    const tex = () => {
+      const t = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      return t;
+    };
+    const field = [tex(), tex()], fbo = [gl.createFramebuffer(), gl.createFramebuffer()];
+
+    let CELL = 2.6, coarse = 1;           // CSS pixels per simulation cell; coarser on huge or slow screens
+    let k = 1;                            // how coarse the grid is; rings keep the same size and speed on screen
+    let W = 0, H = 0, now = 0, n = 0, acc = 0, last = 0, frame = 0, slow = 0;
+    let paused = false, visible = true;
+    const src = [0, 0, 0]; let amp = 0;
+    const pokes: [number, number, number, number][] = [];
+
+    function measure() {
+      const box = canvas.getBoundingClientRect();
+      const tall = W < H;                 // phones: sources sit above the words instead of beside them
+      src[0] = W * (tall ? .8 : .8); src[1] = H * (tall ? .93 : .58);
+      const t = copy.getBoundingClientRect(), css = getComputedStyle(copy);
+      const x0 = t.left, x1 = Math.min(t.left + 640, box.right), y0 = t.top + parseFloat(css.paddingTop), y1 = t.bottom - parseFloat(css.paddingBottom);
+      gl.useProgram(show.p);
+      gl.uniform4f(U.calm, ((x0 + x1) / 2 - box.left) / box.width, (box.bottom - (y0 + y1) / 2) / box.height, (x1 - x0) * .6 / box.width, (y1 - y0) * .6 / box.height);
+    }
+    function size() {
+      const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio, 1.5, Math.sqrt(2.4e6 / Math.max(1, w * h)));
+      if (!w || !h) return;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      CELL = Math.max(2.6, Math.sqrt(w * h / 190000)) * coarse;
+      k = CELL / (2.6 * parseFloat(getComputedStyle(document.documentElement).fontSize) / 16);
+      n = 0; amp = 0;
+      W = Math.round(w / CELL); H = Math.round(h / CELL);
+      field.forEach((t, i) => {
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        if (float32) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, W, H, 0, gl.RGBA, gl.FLOAT, null);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, W, H, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[i]);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      });
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+        if (float32) { float32 = false; return size(); }
+        return dry();
+      }
+      measure();
+      if (still.matches) { advance(1100); render(); } else sync();
+    }
+    function advance(steps: number) {
+      gl.useProgram(step.p);
+      gl.viewport(0, 0, W, H);
+      gl.uniform2f(U.size, W, H);
+      gl.uniform1f(U.grain, k * k);
+      for (let j = 0; j < steps; j++) {
+        n++;
+        if (n > 20) amp += (1 - amp) * .006;
+        src[2] = amp * .012 * Math.sin(n * .105 * k);
+        gl.uniform3f(U.src, src[0], src[1], src[2]);
+        const p = pokes.shift();
+        gl.uniform4f(U.poke, ...(p ?? [0, 0, 1, 0]) as [number, number, number, number]);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[1 - now]);
+        gl.bindTexture(gl.TEXTURE_2D, field[now]);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        now = 1 - now;
+      }
+    }
+    function render() {
+      gl.useProgram(show.p);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.bindTexture(gl.TEXTURE_2D, field[now]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function loop(t: number) {
+      const dt = last ? Math.min((t - last) / 1000, .05) : 1 / 60;
+      last = t;
+      acc += dt * 110 / k;                    // slow, and the same speed on 60 Hz and 120 Hz screens
+      const steps = Math.min(Math.floor(acc), 10);
+      acc -= Math.floor(acc) ;
+      advance(steps);
+      render();
+      slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow > 40 && coarse < 2) { coarse *= 1.4; slow = 0; size(); }
+      frame = requestAnimationFrame(loop);
+    }
+    function sync() {
+      const run = W > 0 && !paused && visible && !document.hidden && !still.matches;
+      if (run && !frame) { last = 0; frame = requestAnimationFrame(loop); }
+      if (!run && frame) { cancelAnimationFrame(frame); frame = 0; }
+      pause.hidden = still.matches;
+    }
+    const drop = (e: PointerEvent, r: number, a: number) => {
+      const b = canvas.getBoundingClientRect();
+      if (pokes.length < 8) pokes.push([(e.clientX - b.left) / CELL, (b.bottom - e.clientY) / CELL, r, a]);
+    };
+    hero.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('a,button')) drop(e, 8, .9); });
+    hero.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') drop(e, 7, .025 * Math.min(3, Math.hypot(e.movementX, e.movementY) / 6)); });
+    pause.addEventListener('click', () => { paused = !paused; pause.textContent = paused ? 'Play' : 'Pause'; sync(); });
+    new ResizeObserver(size).observe(canvas);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(host);
+    document.addEventListener('visibilitychange', sync);
+    still.addEventListener('change', () => { size(); sync(); });
+    document.fonts.ready.then(measure);
+    sync();
+  }
+  // No usable WebGL (some TVs and locked-down laptops): show the still pattern and hide the controls.
+  const dry = () => hero.classList.add('dry');
+  canvas.addEventListener('webglcontextlost', dry);
+  try { gl ? start(gl) : dry(); } catch { dry(); }
+</script>

@@ -1,0 +1,93 @@
+---
+import { Image } from 'astro:assets';
+import portrait from '../assets/img/bma_portrait.jpg';
+import { url } from '../site';
+const marks = [
+  [1927, 'Born in Tranquebar'], [1942, 'Enters Madras Christian College'], [1950, 'Begins teaching Physics'],
+  [1985, 'Retires from the faculty'], [2010, 'Physics Alumni Society is founded'], [2027, 'We celebrate his 100th birthday'],
+] as const;
+---
+<div class="century" data-century data-marks={JSON.stringify(marks)}>
+  <div class="dial">
+    <canvas aria-hidden="true"></canvas>
+    <Image src={portrait} alt="Prof. Dr. B.M. Arthur" widths={[220, 340]} sizes="180px" class="portrait" />
+  </div>
+  <div class="words">
+    <h2>100 years of Prof. Dr. B.M. Arthur</h2>
+    <p class="year" aria-hidden="true">2027</p>
+    <p class="now" aria-hidden="true">We celebrate his 100th birthday</p>
+    <ol class="visually-hidden">{marks.map(([y, what]) => <li>{y}: {what}</li>)}</ol>
+    <label class="visually-hidden" for="year">Travel through the years</label>
+    <input id="year" type="range" min="1927" max="2027" value="2027" />
+    <div class="actions">
+      <a class="btn" href={url('contributions#arthur-fund')}>Give to his fund</a>
+      <a class="btn ghost" href={url('BMA')} data-morph>His story</a>
+    </div>
+  </div>
+</div>
+<style>
+  .century { height: 100%; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(1rem, 2.5vw, 2.5rem); align-items: center; }
+  .dial { position: relative; aspect-ratio: 1; width: 100%; max-width: 32rem; justify-self: center; display: grid; place-items: center; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .dial :global(.portrait) { position: relative; width: 26%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: 50% 12%; border-radius: 50%; }
+  h2 { font-size: clamp(1.4rem, 2.1vw, 2rem); margin-bottom: .5rem; }
+  .year { margin: 0; font-size: clamp(3.6rem, 8vw, 7.5rem); line-height: .85; font-weight: 800; font-stretch: 68%; color: var(--sodium); font-variant-numeric: tabular-nums; }
+  .now { min-height: 1.4em; margin: .6rem 0 .5rem; font-size: 1.1rem; line-height: 1.4; }
+  input { width: 100%; height: 2rem; margin: 0; accent-color: var(--sodium); cursor: ew-resize; touch-action: pan-y; }
+  .actions { margin-top: .8rem; gap: .5rem; }
+  .actions .btn { padding-inline: 1.1rem; }
+  @media (max-width: 40rem) { .century { grid-template-columns: 1fr; gap: .5rem; } .dial { width: min(68%, 15rem); } .year { font-size: 3.6rem; } }
+</style>
+<script>
+  // One ring per year. The hundred years play once when the tile comes into view; after that the slider drives them.
+  const box = document.querySelector<HTMLElement>('[data-century]')!, canvas = box.querySelector('canvas')!, c = canvas.getContext('2d')!;
+  const year = box.querySelector<HTMLElement>('.year')!, now = box.querySelector<HTMLElement>('.now')!, slider = box.querySelector('input')!;
+  const marks: [number, string][] = JSON.parse(box.dataset.marks!), years = marks.map(([y]) => y);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let goal = 100, shown = calm ? 100 : 0, frame = 0, S = 0, playing = false, played = calm, last = 0;
+
+  function draw(t: number) {
+    if (S < 40) return;
+    const m = S / 2, r0 = S * .145, gap = (m - r0 - 8) / 100;
+    c.clearRect(0, 0, S, S);
+    for (let i = 0; i <= Math.min(100, Math.ceil(shown)); i++) {
+      const mark = years.includes(1927 + i), age = shown - i, born = Math.min(1, Math.max(0, age + 1)), r = r0 + i * gap;
+      const wobble = calm || (shown > 99.9 && !playing) ? 0 : Math.max(0, 1 - age / 16) * S * .014;
+      c.beginPath();
+      if (wobble > .2) for (let a = 0; a <= 120; a++) {
+        const th = (a / 120) * Math.PI * 2, q = r + Math.sin(th * 7 + t * 3 + i * .5) * wobble * Math.sin(age * .7 - t * 4);
+        c.lineTo(m + Math.cos(th) * q, m + Math.sin(th) * q);
+      } else c.arc(m, m, r, 0, Math.PI * 2);
+      c.strokeStyle = mark ? `rgba(240,179,35,${born})` : `rgba(143,196,187,${born * (.62 - i * .0032)})`;
+      c.lineWidth = mark ? 2.6 : 1;
+      c.stroke();
+    }
+  }
+  function label() {
+    const y = 1927 + Math.round(shown);
+    if (year.textContent === String(y)) return;
+    year.textContent = String(y);
+    if (playing) slider.value = String(y);
+    const text = marks.filter(([v]) => v <= y).pop()![1];
+    if (now.textContent !== text) {
+      now.textContent = text;
+      if (!calm) now.animate([{ transform: 'translateX(1.2rem)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+  }
+  function loop(t: number) {
+    const dt = last ? Math.min((t - last) / 1000, .25) : .016; last = t;
+    if (playing) { shown += dt * 12.5; if (shown >= 100) { shown = 100; playing = false; } }   // eight seconds for a century
+    else shown += (goal - shown) * (calm ? 1 : 1 - Math.exp(-dt * 11));
+    if (Math.abs(goal - shown) < .05) shown = goal;
+    label(); draw(t / 1000);
+    frame = playing || shown !== goal ? requestAnimationFrame(loop) : 0;
+  }
+  const wake = () => { if (!frame) { last = 0; frame = requestAnimationFrame(loop); } };
+  if (!calm) { year.textContent = slider.value = '1927'; now.textContent = marks[0][1]; }
+  slider.addEventListener('input', () => { playing = false; played = true; goal = Number(slider.value) - 1927; wake(); });
+  new ResizeObserver(() => { const d = Math.min(devicePixelRatio, 2); S = canvas.clientWidth; canvas.width = canvas.height = S * d; c.setTransform(d, 0, 0, d, 0, 0); draw(0); }).observe(canvas);
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) { if (!played) { played = playing = true; } if (playing) wake(); }
+    else if (frame) { cancelAnimationFrame(frame); frame = 0; }
+  }, { threshold: .35 }).observe(box);
+</script>

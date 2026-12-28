@@ -1,0 +1,46 @@
+---
+import Icon from './Icon.astro';
+import { url } from '../site';
+import { APP } from '../../app.config.mjs';
+const items = [
+  ['meet-2027', 'Alumni Meet', 'meet'], ['events', 'Events', 'events'], ['contributions', 'Giving', 'give'], ['articles', 'Stories', 'stories'],
+  ['gallery', 'Gallery', 'gallery'], ['committee', 'Committee', 'committee'], ['about', 'About', 'about'], ['contact', 'Contact', 'contact'],
+] as const;
+const dock = [['', 'Home', 'home'], ['meet-2027', 'Meet', 'meet'], ['events', 'Events', 'events'], ['contributions', 'Give', 'give']] as const;
+const root = url().replace(/\/$/, '');
+const here = Astro.url.pathname.replace(/\.html$/, '').replace(/\/(index)?$/, '');
+const current = (p: string) => (p ? here === `${root}/${p}` || (p === 'articles' && /\/(BMA|VAS)$/.test(here)) : here === root) ? 'page' : undefined;
+const inDock = dock.some(([p]) => current(p));
+---
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href={url()}>
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="#f0b323" stroke-width="1.8">
+        <circle cx="18" cy="18" r="3" fill="#f0b323" /><circle cx="18" cy="18" r="9" /><circle cx="18" cy="18" r="16" opacity=".45" />
+      </svg>
+      <span>Physics Alumni Society<small>Madras Christian College</small></span>
+    </a>
+    <nav class="nav-desktop" aria-label="Main">
+      <ul class="nav-list">{items.map(([p, label]) => <li><a href={url(p)} aria-current={current(p)}>{label}{current(p) && <span class="here" />}</a></li>)}</ul>
+    </nav>
+    {APP && <button type="button" class="btn install-btn" data-install hidden><Icon name="install" size={20} /><span>Install<span class="wide"> app</span></span></button>}
+  </div>
+</header>
+<nav class="dock" aria-label="Quick">
+  {dock.map(([p, label, icon]) => <a href={url(p)} aria-current={current(p)}>{current(p) && <span class="lit" />}<Icon name={icon} /><span>{label}</span></a>)}
+  <button type="button" popovertarget="menu" class:list={{ on: !inDock }}>{!inDock && <span class="lit" />}<Icon name="more" /><span>More</span></button>
+</nav>
+<nav id="menu" class="sheet" popover aria-label="All pages">
+  <ul>{items.map(([p, label, icon]) => <li><a href={url(p)} aria-current={current(p)}><Icon name={icon} size={28} />{label}</a></li>)}</ul>
+  <button type="button" class="btn" popovertarget="menu" popovertargetaction="hide">Close</button>
+</nav>
+{APP && <dialog class="how" aria-labelledby="how-title">
+  <h2 id="how-title">Install the app</h2>
+  <p data-how="ios">In Safari, tap the <strong>Share</strong> button, then <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</p>
+  <p data-how="mac">In Safari, open the <strong>File</strong> menu and choose <strong>Add to Dock</strong>.</p>
+  <p data-how="android">Open your browser's menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+  <p data-how="desktop">Look for the install icon in the address bar, or for <strong>Install</strong> in the browser's menu. If neither is there, open this page in Chrome or Edge.</p>
+  <p class="muted">It opens like any other app, and the pages work without a connection.</p>
+  <form method="dialog"><button class="btn">Got it</button></form>
+</dialog>}
+<p class="toast" role="status" data-toast></p>

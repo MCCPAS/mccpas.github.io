@@ -1,0 +1,29 @@
+<dialog class="player" aria-label="Lecture recording">
+  <div class="frame"></div>
+  <form method="dialog"><button class="btn">Close</button></form>
+</dialog>
+<style>
+  .player { width: min(96vw, 64rem); padding: .75rem; border: 0; border-radius: 1.25rem; background: var(--deep); }
+  .frame { aspect-ratio: 16 / 9; }
+  .frame :global(iframe) { width: 100%; height: 100%; border: 0; border-radius: .75rem; }
+  form { display: flex; justify-content: flex-end; margin-top: .75rem; }
+  form .btn { background: var(--sodium); border-color: var(--sodium); color: var(--deep); --fill: #ffd469; }
+</style>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.player')!;
+  const frame = dialog.querySelector('.frame')!;
+  document.querySelectorAll<HTMLAnchorElement>('a[data-video]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      const iframe = document.createElement('iframe');
+      iframe.src = `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1`;
+      iframe.title = `Lecture by ${link.dataset.title}`;
+      iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.replaceChildren(iframe);
+      dialog.showModal();
+    });
+  });
+  dialog.addEventListener('close', () => frame.replaceChildren());
+</script>

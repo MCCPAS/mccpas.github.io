@@ -1,0 +1,31 @@
+---
+interface Props { id: string; rows: { name: string; batch: string }[] }
+const { id, rows } = Astro.props;
+---
+<details>
+  <summary>Donors ({rows.length})</summary>
+  <label class="visually-hidden" for={id}>Search donors by name or batch</label>
+  <input id={id} class="field" type="search" placeholder="Search by name or batch" data-search />
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Donor</th><th>Batch</th></tr></thead>
+      <tbody>{rows.map((r) => <tr><td>{r.name}</td><td>{r.batch}</td></tr>)}</tbody>
+    </table>
+  </div>
+</details>
+<style>
+  details { margin-block: 1.5rem; border-block: 1px solid var(--line); padding-block: .75rem; }
+  summary { cursor: pointer; font-weight: 600; min-height: 2.5rem; display: flex; align-items: center; justify-content: space-between; }
+  summary::after { content: '+'; font-size: 1.6rem; color: var(--maroon); }
+  details[open] summary::after { content: '\2212'; }
+  input { margin-block: .75rem; }
+</style>
+<script>
+  document.querySelectorAll<HTMLInputElement>('input[data-search]').forEach((input) => {
+    const rows = [...input.closest('details')!.querySelectorAll<HTMLTableRowElement>('tbody tr')];
+    input.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      rows.forEach((r) => (r.hidden = !r.textContent!.toLowerCase().includes(q)));
+    });
+  });
+</script>

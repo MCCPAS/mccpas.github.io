@@ -1,0 +1,27 @@
+---
+import Player from './Player.astro';
+import Icon from './Icon.astro';
+import lectures from '../data/lectures.json';
+import { longDate } from '../site';
+---
+<ul class="lectures">
+  {lectures.map((l) => (
+    <li data-pick={l.n - 1} data-recorded={l.video ? 'yes' : 'no'} data-text={`${l.speaker} ${l.date.slice(0, 4)}`.toLowerCase()}>
+      <span class="n" aria-hidden="true">{l.n}</span>
+      <span class="who"><strong>{l.speaker}</strong><span class="muted">{longDate(l.date)}{!l.video && ', not recorded'}</span></span>
+      {l.video && (
+        <a class="go" href={`https://youtu.be/${l.video}`} data-video={l.video} data-title={l.speaker}><Icon name="play" /><span class="visually-hidden">Play lecture {l.n} by {l.speaker}</span></a>
+      )}
+    </li>
+  ))}
+</ul>
+<Player />
+<style>
+  .lectures { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); }
+  li { position: relative; display: grid; grid-template-columns: 2.6rem 1fr auto; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: 1rem; background: var(--surface); border: 1px solid var(--line); transition: transform var(--t-page) var(--ease-spring), background var(--t-base), color var(--t-base); }
+  .n { font-size: 2rem; font-weight: 300; font-stretch: 70%; color: var(--maroon); }
+  .who { display: grid; line-height: 1.3; font-size: 1.05rem; } .who .muted { font-size: .92rem; }
+  .go { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--maroon); color: #fff; }
+  .go::after { content: ''; position: absolute; inset: 0; border-radius: 1rem; }
+  @media (hover: hover) { li:hover { background: var(--maroon); color: #fff; transform: translateY(-3px); } li:hover .n, li:hover .muted { color: #fff; } li:hover .go { background: var(--sodium); color: var(--deep); } }
+</style>

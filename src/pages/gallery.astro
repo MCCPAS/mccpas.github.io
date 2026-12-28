@@ -1,0 +1,136 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import group1 from '../assets/img/group1.png';
+import group2 from '../assets/img/group2.png';
+import b1 from '../assets/img/bma_1.jpg';
+import b2 from '../assets/img/bma_2.jpg';
+import b3 from '../assets/img/bma_3.jpg';
+import b4 from '../assets/img/bma_4.jpg';
+import mini from '../assets/img/2010_mini_group.png';
+import panel from '../assets/img/2010_panel.JPG';
+import unveil from '../assets/img/2010_narasimhan.JPG';
+
+type Photo = { src: ImageMetadata; caption: string };
+const sets: { title: string; photos: Photo[] }[] = [
+  { title: 'Faculty group', photos: [
+    { src: group1, caption: 'Faculty group, L-R: D.Prabahar, G.Kumar Sathian, S.S.Thanaraj, B.M.Arthur, K.M.Karunakaran, C.B.Rajagopal, V.T.A.Bhargava, R.Balakrishnan, G.S.Jeyakumar' },
+    { src: group2, caption: 'Faculty group, L-R: B.M.Arthur, S.S.Thanaraj, K.B.Rajangam, M.A.Thangaraj, P.K.John, K.M.Karunakaran, C.B.Rajagopal, Edward Augustus' },
+  ] },
+  { title: 'Prof. B.M. Arthur', photos: [b1, b2, b3, b4].map((src) => ({ src, caption: 'Prof. B.M. Arthur' })) },
+  { title: 'Alumni Meet 2010', photos: [
+    { src: mini, caption: 'The inaugural Physics Alumni Meet, where PAS was founded' },
+    { src: panel, caption: 'Physics Alumni Meet 2010' },
+    { src: unveil, caption: 'Physics Alumni Meet 2010' },
+  ] },
+];
+const ready = await Promise.all(sets.map(async (set) => ({
+  ...set,
+  photos: await Promise.all(set.photos.map(async (p) => ({
+    ...p,
+    full: (await getImage({ src: p.src, format: 'webp', width: Math.min(p.src.width, 1800) })).src,
+  }))),
+})));
+---
+<Base title="Gallery" description="Historical photographs of the Department of Physics, Madras Christian College, and the Physics Alumni Meet.">
+  <PageHead title="Gallery" lede="Light, caught on film, from the department's earlier days to the first Alumni Meet." stage="prism" caption="Dispersion: move across it to tilt the beam and bend white light into its colours." />
+  <section>
+    <div class="wrap grid">
+      {ready.flatMap((set) => set.photos.map((p) => (
+        <figure class="develop" style={`--ar:${(p.src.width / p.src.height).toFixed(3)}`}>
+          <a href={p.full} data-photo data-caption={p.caption} data-size={`${Math.min(p.src.width, 1800)}x${Math.round(Math.min(p.src.width, 1800) * p.src.height / p.src.width)}`}>
+            <Picture src={p.src} formats={['avif', 'webp']} fallbackFormat="jpg" widths={[360, 640, 900].map((w) => Math.min(w, p.src.width))}
+              sizes="(max-width: 40rem) 100vw, 36rem" alt={p.caption} />
+            <figcaption aria-hidden="true">{set.title}</figcaption>
+          </a>
+        </figure>
+      )))}
+    </div>
+  </section>
+  <dialog class="box" aria-label="Photograph">
+    <img alt="" />
+    <p role="status"></p>
+    <div class="actions">
+      <button class="btn" data-step="-1">Previous</button>
+      <button class="btn" data-step="1">Next</button>
+      <button class="btn" data-close>Close</button>
+    </div>
+  </dialog>
+</Base>
+<style>
+  /* Each row fills the width with photos at their true proportions */
+  .grid { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .grid::after { content: ''; flex: 1000 1 0; }
+  figure { flex: var(--ar) 1 calc(var(--ar) * 13.5rem); margin: 0; max-width: calc(var(--ar) * 21rem); }
+  figure a { position: relative; display: block; background: #d5dcda; border-radius: .9rem; overflow: hidden; overflow: clip; cursor: zoom-in; }
+  figure :global(img) { width: 100%; height: auto; transition: transform 700ms var(--ease-out); }
+  @media (max-width: 40rem) { .grid { gap: .4rem; } figure { flex-basis: calc(var(--ar) * 6.4rem); max-width: 100%; } figcaption { font-size: .78rem !important; left: .3rem !important; bottom: .3rem !important; } }
+  figcaption { position: absolute; left: .6rem; bottom: .6rem; padding: .3rem .8rem; border-radius: 99px; background: #0b1716e6; color: #fff; font-size: .9rem; font-weight: 600; transition: transform var(--t-page) var(--ease-spring); }
+  @media (hover: hover) { figure a:hover :global(img) { transform: scale(1.06); } figure a:hover figcaption { transform: translateY(-.3rem) scale(1.06); } }
+  .box { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border: 0; margin: 0; padding: 1rem; background: var(--deep); color: var(--on-deep); }
+  .box[open] { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: .75rem; overflow-y: auto; }
+  .box img { width: min(100%, var(--w, 100%), 70vh * var(--ar, 1)); width: min(100%, var(--w, 100%), 70dvh * var(--ar, 1)); aspect-ratio: var(--ar, auto); }
+  .box[open] img { view-transition-name: photo; }
+  .box p { margin: 0; text-align: center; }
+  @media (max-height: 30rem) {
+    .box img { width: min(100%, var(--w, 100%), 48vh * var(--ar, 1)); }
+    .box p { font-size: .9rem; line-height: 1.35; }
+  }
+  .box .actions { justify-content: center; margin: 0; }
+  .box .btn { background: var(--sodium); border-color: var(--sodium); color: var(--deep); }
+</style>
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('a[data-photo]')];
+  const box = document.querySelector<HTMLDialogElement>('.box')!;
+  const img = box.querySelector('img')!;
+  const caption = box.querySelector('p')!;
+  let at = 0;
+  const animate = (update: () => unknown) =>
+    'startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? document.startViewTransition(() => { update(); }) : update();
+  // Open at once with the thumbnail that is already loaded, then swap in the sharp version when it arrives.
+  // Never wait for a download inside a view transition: the page is frozen until it ends.
+  function show(i: number) {
+    const now = at = (i + links.length) % links.length, link = links[now], small = link.querySelector('img')!;
+    const [w, h] = link.dataset.size!.split('x').map(Number);
+    img.style.setProperty('--w', `${w}px`); img.style.setProperty('--ar', String(w / h));
+    img.src = small.currentSrc || small.src;
+    img.alt = caption.textContent = link.dataset.caption!;
+    const full = new Image();
+    full.onload = () => { if (at === now) img.src = full.src; };
+    full.src = link.href;
+  }
+  // The thumbnail and the full photograph share a name, so one grows into the other.
+  const root = document.documentElement;
+  const thumb = (i: number) => links[i].querySelector('img')!;
+  async function morph(i: number, update: () => unknown, back = false) {
+    root.classList.add('local');
+    if (!back) thumb(i).style.viewTransitionName = 'photo';
+    const run = animate(() => { thumb(i).style.viewTransitionName = back ? 'photo' : ''; update(); });
+    if (run && typeof run === 'object' && 'finished' in run) { run.ready.catch(() => {}); await run.finished.catch(() => {}); }
+    thumb(i).style.viewTransitionName = '';
+    root.classList.remove('local');
+  }
+  links.forEach((link, i) => link.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    morph(i, () => { show(i); box.showModal(); });
+  }));
+  const close = () => { thumb(at).scrollIntoView({ block: 'nearest' }); morph(at, () => box.close(), true); };
+  box.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  box.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
+    b.addEventListener('click', () => show(at + Number(b.dataset.step))));
+  box.querySelector('[data-close]')!.addEventListener('click', close);
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') show(at + 1);
+    if (e.key === 'ArrowLeft') show(at - 1);
+  });
+  let x = 0;
+  box.addEventListener('touchstart', (e) => (x = e.touches[0].clientX), { passive: true });
+  box.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - x;
+    if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1));
+  });
+</script>
