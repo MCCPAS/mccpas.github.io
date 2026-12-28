@@ -50,7 +50,7 @@ function string(section: HTMLElement) {
 function count(el: HTMLElement) {
   const end = Number(el.textContent); if (!Number.isInteger(end)) return;
   const t0 = performance.now(), tick = (now: number) => {
-    const p = Math.min(1, (now - t0) / 1300);
+    const p = Math.min(1, Math.max(0, (now - t0) / 1300)); // a frame can be stamped just before t0
     el.textContent = String(Math.round(end * (1 - (1 - p) ** 4)));
     if (p < 1) requestAnimationFrame(tick);
   };
