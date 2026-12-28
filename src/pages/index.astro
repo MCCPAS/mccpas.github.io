@@ -57,7 +57,7 @@ const top = Math.max(...scholarships.map((s) => s.total));
           {scholarships.map((s, i) => <li style={`--v:${s.total / top}; --i:${i}`}><span class="visually-hidden">{s.year}: {inr(s.total)}</span></li>)}
         </ol>
         <p class="ends" aria-hidden="true"><span>{scholarships[0].year}</span><span>{scholarships.at(-1)!.year}</span></p>
-        <p><b data-count>{STATS.students}</b> students benefited, <b data-count>{STATS.donors}</b> endowment donors. <a href={url('contributions')} data-morph>Give or see donors</a></p>
+        <p><b data-count>{STATS.students}</b> students benefited, <b data-count>{STATS.donors}</b> endowment donors. <a href={url('contributions')} data-morph>Contribute or see donors</a></p>
       </section>
 
       <a class="tile quote" href={url('BMA')} data-morph>
