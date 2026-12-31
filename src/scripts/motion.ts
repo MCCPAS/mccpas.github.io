@@ -97,3 +97,17 @@ document.querySelectorAll<HTMLElement>('[data-countdown]').forEach((el) => {
   };
   tick();
 });
+
+/* Whole calendar days in Indian time, so the number changes at midnight in Chennai */
+const istDay = (t: number) => Math.floor((t + 19800000) / 86400000);
+document.querySelectorAll<HTMLElement>('[data-days-to]').forEach((el) => {
+  const day = istDay(Date.parse(el.dataset.daysTo!)), number = el.querySelector('b')!, label = el.querySelector('span')!;
+  const show = () => {
+    const left = day - istDay(Date.now());
+    el.hidden = left < 0;
+    number.textContent = left ? String(left) : 'Today';
+    label.textContent = left ? (left === 1 ? ' day to go' : ' days to go') : '';
+  };
+  show();
+  setInterval(show, 60000);
+});
